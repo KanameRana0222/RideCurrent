@@ -2,7 +2,7 @@
 
 通过 Android 手机的低功耗蓝牙（BLE），读取和调整兼容九号电动车控制器的**最大电流上限**。这是控制器保存的设置值，不是行驶时的实时电流。
 
-[使用步骤](#使用步骤) · [常见问题](#常见问题) · [开发者指南](README.dev.md)
+[下载 APK（Beta）](https://github.com/KanameRana0222/RideCurrent/releases/download/v1.0.0-beta.1/RideCurrent-v1.0.0-beta.1.apk) · [使用步骤](#使用步骤) · [常见问题](#常见问题) · [开发者指南](README.dev.md)
 
 <img src="preview.png" width="300" alt="闪骑调校首页：蓝牙连接和最大电流设置">
 
@@ -10,7 +10,7 @@
 
 - **手机**：Android 8.0 及以上，支持 BLE。
 - **车辆**：应用会列出蓝牙广播名为 14 个字符的设备。请核对车辆序列号；能扫描到设备不代表其固件支持读写。目前尚未完成实车兼容性验证。
-- **安装**：在仓库的 **Releases** 中查看是否提供 APK。若没有安装包，可按[构建说明](README.dev.md#本地构建)从源码生成。
+- **安装**：从 [Releases](https://github.com/KanameRana0222/RideCurrent/releases) 下载 `.apk` 文件，在手机上打开安装。此前安装过 Debug 版的用户需先卸载旧版，因为两者的签名不同。
 
 ## 使用步骤
 
