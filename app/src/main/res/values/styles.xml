@@ -1,0 +1,12 @@
+<resources>
+    <color name="launcher_background">#006B59</color>
+    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#006B59</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#D5F4E9</item>
+        <item name="colorOnSecondaryContainer">#074D42</item>
+        <item name="android:windowBackground">#F2F6F4</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+</resources>

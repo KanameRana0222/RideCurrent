@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+.idea/
+local.properties
+**/build/
+.DS_Store
+.descriptions.xml
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+launcher-before.png
+launcher-after.png

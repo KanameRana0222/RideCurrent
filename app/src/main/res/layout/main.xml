@@ -1,0 +1,96 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clipToPadding="false" android:scrollbars="none">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="56dp"
+            android:text="@string/app_name" android:textSize="25sp" android:textStyle="bold"
+            android:textColor="#142F29" android:gravity="center_vertical"
+            app:drawableStartCompat="@drawable/bolt" android:drawablePadding="12dp"/>
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" app:cardBackgroundColor="#10483F"
+            app:cardCornerRadius="28dp" app:strokeWidth="0dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="20dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical">
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/connection" android:textColor="#A8D8C7" android:textSize="14sp"/>
+                        <TextView android:id="@+id/device" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                            android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="22sp"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="86dp" android:layout_height="86dp"
+                        android:importantForAccessibility="no" android:src="@drawable/radio"/>
+                </LinearLayout>
+                <TextView android:id="@+id/status" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:accessibilityLiveRegion="polite"
+                    android:textColor="#D0EDE4" android:layout_marginTop="8dp" android:textSize="14sp"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/connect"
+                    android:layout_width="match_parent" android:layout_height="56dp"
+                    android:layout_marginTop="14dp" app:backgroundTint="#A9F5C9"
+                    app:iconGravity="textStart" app:iconTint="#063E32" app:iconSize="22dp"
+                    android:textColor="#063E32" android:textSize="16sp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="28dp" app:strokeWidth="0dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="20dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical">
+                    <TextView android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/limit"
+                        android:textSize="20sp" android:textColor="#142F29" android:textStyle="bold"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/read"
+                        app:icon="@drawable/ic_refresh" app:iconGravity="textStart"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/refresh"/>
+                </LinearLayout>
+                <TextView android:id="@+id/reading" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:textSize="14sp" android:textColor="#526962"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp" android:gravity="center_vertical">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/minus"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="52dp" android:layout_height="60dp" android:padding="0dp"
+                        android:text="@string/minus" android:textSize="24sp" android:contentDescription="@string/decrease"/>
+                    <TextView android:id="@+id/target" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:gravity="center" android:textSize="44sp"
+                        android:textStyle="bold" android:textColor="#006B59"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/plus"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="52dp" android:layout_height="60dp" android:padding="0dp"
+                        android:text="@string/plus" android:textSize="24sp" android:contentDescription="@string/increase"/>
+                </LinearLayout>
+                <com.google.android.material.slider.Slider android:id="@+id/slider"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:contentDescription="@string/target"
+                    android:valueFrom="40" android:valueTo="85" android:stepSize="1" android:value="40"
+                    app:tickVisible="false" app:trackHeight="8dp" app:labelBehavior="gone"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <TextView android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/min_amps"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/max_amps"/>
+                </LinearLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/apply"
+                    android:layout_width="match_parent" android:layout_height="56dp"
+                    android:layout_marginTop="18dp" android:text="@string/apply" android:textSize="16sp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton android:id="@+id/key"
+            app:icon="@drawable/ic_key" app:iconGravity="textStart"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/instructions"
+            android:lineSpacingExtra="4dp" android:textSize="13sp" android:textColor="#526962"
+            android:paddingHorizontal="8dp"/>
+    </LinearLayout>
+</ScrollView>

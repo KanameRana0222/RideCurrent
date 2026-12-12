@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">闪骑调校</string>
+    <string name="key_hint">32 或 64 位十六进制</string>
+    <string name="key_error">请输入 32 或 64 位十六进制字符</string>
+    <string name="connection">蓝牙连接</string>
+    <string name="limit">最大电流</string>
+    <string name="refresh">重新读取</string>
+    <string name="reading">控制器读数　%1$s A</string>
+    <string name="amps">%1$s A</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="decrease">减少一安</string>
+    <string name="increase">增加一安</string>
+    <string name="target">目标最大电流</string>
+    <string name="min_amps">40 A</string>
+    <string name="max_amps">85 A</string>
+    <string name="apply">应用设置</string>
+    <string name="instructions">首次连接时，选择车辆序列号并按提示在车上确认。已有配对密钥可在扫描前填入。</string>
+</resources>
