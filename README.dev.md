@@ -32,19 +32,22 @@ Windows 请使用 `gradlew.bat`。APK 输出到 `app/build/outputs/apk/debug/app
 | GATT 连接 | `ble/GattTransport.kt` | 处理 MTU、通知订阅和写入队列，将回调串行转发到主线程。 |
 | 配对与读写 | `session/VehicleSession.kt` | 纯 Kotlin 状态机，通过 `Transport` 和 `Timer` 隔离平台依赖。 |
 | 协议与参数 | `protocol/Protocol.kt` | `Protocol` 负责帧编解码、计数器和完整性校验；`CurrentRegister` 处理电流值。 |
+| 仪表与计量 | `protocol/Calibration.kt`、`CalibrationDialogs.kt` | 字段、容量表、兼容判断与确认界面。参考 [NYK555/BFGCalibration](https://github.com/NYK555/BFGCalibration) 和 [Ninebot-BFG-Calibration](https://github.com/sunce66666666/Ninebot-BFG-Calibration)。 |
 
 ## 会话生命周期
 
 ```text
 CONNECT → HELLO ─┬─ 已有密钥 ────────────→ AUTH
                  └─ PREPARE → CONFIRM ──→ AUTH
-AUTH → READ → READY
-READY → READ → READY            重新读取
+AUTH → READ → INFO → READY
+READY → READ → INFO → READY     重新读取
 READY → WRITE → READ → READY    写入后核对
+READY → INFO → BACKUP → CALIBRATE → DELAY → VERIFY → DELAY → INFO → READY
 ```
 
 - `Transport.Listener.sent()` 表示传输队列已写完，不表示车辆采用了新值。写入后延迟 450 ms 再读取，比较目标值和回读值。
-- 读取超时会清空读数，允许重新读取，禁止继续写入。其他阶段超时会关闭连接。关闭后应忽略迟到的回调。
+- 电流读取超时会清空电流读数。仪表单项超时跳过该字段；容量兼容扫描每个地址读三次，至少两次一致才参与判断。两类写入独立判断。
+- 仪表和计量写前重新读取并核对配置，后台提交本机备份成功后只发送一次写命令。等待 2.2 / 2.4 秒后独立回读，最多三次；匹配后再等 3 秒做全量核对。仅收到 ACK 不算成功。
 - 自定义密钥由 ViewModel 在内存中持有。不要把密钥、配对报文或真实车辆标识写入日志、测试样本或版本库。
 
 ## 测试与验收

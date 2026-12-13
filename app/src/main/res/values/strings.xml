@@ -1,9 +1,22 @@
 <resources>
-    <string name="app_name">闪骑调校</string>
+    <string name="app_name">闪骑调教</string>
+    <string name="vehicle">车辆信息</string>
+    <string name="adjust">功能调整</string>
+    <string name="settings">设置</string>
+    <string name="meter">仪表调整</string>
+    <string name="diagnose">只读诊断</string>
+    <string name="voltage">调整仪表电压</string>
+    <string name="profile">校准计量模块</string>
+    <string name="restore">恢复原值</string>
+    <string name="seconds">%1$d s</string>
+    <string name="thanks">Special Thanks</string>
+    <string name="credits">极光枫叶good · NYK555/BFGCalibration\nAndroid 校准流程与兼容性研究（Apache 2.0）\nhttps://github.com/NYK555/BFGCalibration\n\nsunce66666666 · 九号 BFG 电量校准研究（MIT）\nhttps://github.com/sunce66666666/Ninebot-BFG-Calibration\n\ndeepplayer · BFGCalibration\nhttps://github.com/deepplayer/BFGCalibration\n\nGoogle · Material Design Icons（Apache 2.0）\nhttps://github.com/google/material-design-icons</string>
+    <string name="disclaimer">免责声明</string>
+    <string name="terms">仅供个人学习和研究，请只在本人拥有或已获授权的车辆上使用，并遵守当地法规。请在车辆停稳后操作。\n\n仪表配置可能断电保持，错误设置可能导致电量显示异常、计量模块损坏或车辆无法启动。调高电流可能造成过热、设备损坏或人身伤害。本应用不保证兼容特定车型或固件。\n\n原值备份仅保存在本机。卸载会删除备份，不会恢复车辆设置。</string>
     <string name="key_hint">32 或 64 位十六进制</string>
     <string name="key_error">请输入 32 或 64 位十六进制字符</string>
     <string name="connection">蓝牙连接</string>
-    <string name="limit">最大电流</string>
+    <string name="limit">控制器调整 · 最大电流</string>
     <string name="refresh">重新读取</string>
     <string name="reading">控制器读数　%1$s A</string>
     <string name="amps">%1$s A</string>

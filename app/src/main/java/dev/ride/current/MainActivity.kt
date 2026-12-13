@@ -13,6 +13,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
+import com.google.android.material.tabs.TabLayout
+import dev.ride.current.protocol.Field
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -44,6 +47,22 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         ui.connect.setOnClickListener { if (model.current.name == null) scan() else model.disconnect() }
+        ui.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                ui.vehiclePage.isVisible = tab.position == 0
+                ui.adjustPage.isVisible = tab.position == 1
+                ui.settingsPage.isVisible = tab.position == 2
+                ui.scroll.scrollTo(0, 0)
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+        ui.tabs.getTabAt(savedInstanceState?.getInt("page") ?: 0)?.select()
+        val dialogs = CalibrationDialogs(this, model)
+        ui.diagnosis.setOnClickListener { dialogs.diagnose() }
+        ui.voltage.setOnClickListener { dialogs.choose(Field.DIS) }
+        ui.profile.setOnClickListener { dialogs.choose(Field.PROFILE) }
+        ui.restore.setOnClickListener { dialogs.restore() }
         ui.key.setOnClickListener { editKey() }
         ui.slider.isSaveEnabled = false
         ui.slider.addOnChangeListener { _, value, user -> if (user) model.select(value.toInt()) }
@@ -64,9 +83,24 @@ class MainActivity : AppCompatActivity() {
         model.state.observe(this, ::render)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("page", ui.tabs.selectedTabPosition)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun render(state: ControllerState) = with(ui) {
         device.text = state.name ?: "未连接车辆"
         status.text = state.message
+        progress.text = state.name?.let { "$it · ${state.message}" } ?: "请先在「车辆信息」中连接车辆\n${state.message}"
+        hint.isVisible = state.name == null
+        key.isVisible = state.name == null
+        summary.text = state.summary()
+        diagnosis.isEnabled = state.ready
+        disInfo.text = state.detail(Field.DIS)
+        profileInfo.text = state.detail(Field.PROFILE)
+        voltage.isEnabled = state.canEdit(Field.DIS)
+        profile.isEnabled = state.canEdit(Field.PROFILE)
+        restore.isEnabled = state.restorable().isNotEmpty()
         connect.text = if (state.name == null) "扫描车辆" else "断开连接"
         connect.setIconResource(if (state.name == null) R.drawable.ic_scan else R.drawable.ic_disconnect)
         key.isEnabled = state.name == null

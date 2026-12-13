@@ -1,13 +1,22 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:clipToPadding="false" android:scrollbars="none">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="20dp">
+    android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="56dp"
-            android:text="@string/app_name" android:textSize="25sp" android:textStyle="bold"
+            android:paddingHorizontal="20dp" android:text="@string/app_name" android:textSize="25sp" android:textStyle="bold"
             android:textColor="#142F29" android:gravity="center_vertical"
             app:drawableStartCompat="@drawable/bolt" android:drawablePadding="12dp"/>
+    <com.google.android.material.tabs.TabLayout android:id="@+id/tabs"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="#F2F6F4" app:tabMode="fixed" app:tabIndicatorFullWidth="false">
+        <com.google.android.material.tabs.TabItem android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/vehicle"/>
+        <com.google.android.material.tabs.TabItem android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/adjust"/>
+        <com.google.android.material.tabs.TabItem android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/settings"/>
+    </com.google.android.material.tabs.TabLayout>
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingBottom="24dp">
+      <LinearLayout android:id="@+id/vehiclePage" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="18dp" app:cardBackgroundColor="#10483F"
@@ -37,22 +46,36 @@
                     android:textColor="#063E32" android:textSize="16sp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton android:id="@+id/key"
+            app:icon="@drawable/ic_key" app:iconGravity="textStart"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent" android:layout_height="52dp"/>
+        <TextView android:id="@+id/hint" style="@style/Detail" android:text="@string/instructions"/>
+        <LinearLayout style="@style/Section">
+            <TextView style="@style/Heading" android:text="@string/vehicle"/>
+            <TextView android:id="@+id/summary" style="@style/Detail"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/read" style="@style/Action"
+                app:icon="@drawable/ic_refresh" app:iconGravity="textStart" android:text="@string/refresh"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/diagnosis" style="@style/Action" android:text="@string/diagnose"/>
+        </LinearLayout>
+      </LinearLayout>
+      <LinearLayout android:id="@+id/adjustPage" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <TextView android:id="@+id/progress" style="@style/Detail" android:accessibilityLiveRegion="polite"/>
+        <LinearLayout style="@style/Section">
+            <TextView style="@style/Heading" android:text="@string/meter"/>
+            <TextView android:id="@+id/disInfo" style="@style/Detail"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/voltage" style="@style/Action" android:text="@string/voltage"/>
+            <TextView android:id="@+id/profileInfo" style="@style/Detail"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/profile" style="@style/Action" android:text="@string/profile"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/restore" style="@style/Action" android:text="@string/restore"/>
+        </LinearLayout>
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" app:cardBackgroundColor="#FFFFFF"
             app:cardCornerRadius="28dp" app:strokeWidth="0dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:padding="20dp">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:gravity="center_vertical">
-                    <TextView android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:text="@string/limit"
-                        android:textSize="20sp" android:textColor="#142F29" android:textStyle="bold"/>
-                    <com.google.android.material.button.MaterialButton android:id="@+id/read"
-                        app:icon="@drawable/ic_refresh" app:iconGravity="textStart"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/refresh"/>
-                </LinearLayout>
+                <TextView style="@style/Heading" android:text="@string/limit"/>
                 <TextView android:id="@+id/reading" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:textSize="14sp" android:textColor="#526962"/>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -84,13 +107,17 @@
                     android:layout_marginTop="18dp" android:text="@string/apply" android:textSize="16sp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-        <com.google.android.material.button.MaterialButton android:id="@+id/key"
-            app:icon="@drawable/ic_key" app:iconGravity="textStart"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/instructions"
-            android:lineSpacingExtra="4dp" android:textSize="13sp" android:textColor="#526962"
-            android:paddingHorizontal="8dp"/>
+      </LinearLayout>
+      <LinearLayout android:id="@+id/settingsPage" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <LinearLayout style="@style/Section">
+            <TextView style="@style/Heading" android:text="@string/thanks"/>
+            <TextView style="@style/Detail" android:autoLink="web" android:text="@string/credits"/>
+        </LinearLayout>
+        <LinearLayout style="@style/Section">
+            <TextView style="@style/Heading" android:text="@string/disclaimer"/>
+            <TextView style="@style/Detail" android:text="@string/terms"/>
+        </LinearLayout>
+      </LinearLayout>
     </LinearLayout>
 </ScrollView>
+</LinearLayout>

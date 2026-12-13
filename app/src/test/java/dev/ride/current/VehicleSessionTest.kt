@@ -1,6 +1,9 @@
 package dev.ride.current
 
 import dev.ride.current.protocol.Protocol
+import dev.ride.current.protocol.Calibration
+import dev.ride.current.protocol.Field
+import dev.ride.current.protocol.VehicleInfo
 import dev.ride.current.protocol.hex
 import dev.ride.current.session.Timer
 import dev.ride.current.session.Transport
@@ -28,8 +31,9 @@ class VehicleSessionTest {
         override fun clear() = tasks.clear()
     }
     private fun tick(delay: Long) = checkNotNull(tasks.remove(delay)).invoke()
+    private var backup: ((VehicleInfo, (Boolean) -> Unit) -> Unit)? = null
     private fun start(password: ByteArray?) =
-        VehicleSession(name, password, transport, timer, { status = it }, { status = it }).also {
+        VehicleSession(name, password, transport, timer, { status = it }, { status = it }, backup).also {
             it.connect()
             assertArrayEquals("5aa500f7f9117d000062ff0000".hex(), sent.single())
             it.received(hello.copyOf(12))
@@ -103,5 +107,90 @@ class VehicleSessionTest {
         s.received(hello)
         assertTrue(tasks.isEmpty())
         assertEquals(5, sent.size)
+    }
+
+    private val peer by lazy { Protocol(name).apply { identify(hello); session(key) } }
+    private fun reply(s: VehicleSession, raw: Int) {
+        val request = checkNotNull(peer.open(sent.last()))
+        val width = request[7]
+        val response = byteArrayOf(90, -91, width, request[4], 62, 4, request[6], raw.toByte())
+        s.received(peer.seal(if (width.toInt() == 1) response else response + (raw shr 8).toByte()))
+    }
+
+    private fun readInfo(s: VehicleSession, dis: Int = 0x51, profile: Int = 0, capacity: Int = 20000) {
+        listOf(profile, 80, capacity, 0x259, 720, 10000, 80, 7200, 0x429, 0x155, 0x5CA, dis)
+            .forEach { reply(s, it) }
+    }
+
+    @Test fun dashboardRequiresFreshSnapshotAndTwoReadbacksEvenWithoutAck() {
+        var saved: VehicleInfo? = null
+        backup = { snapshot, done -> saved = snapshot; done(true) }
+        val s = authenticate()
+        s.received(reading)
+        readInfo(s)
+        assertTrue(s.ready)
+        assertFalse(Calibration(Field.DIS, 0xC2).allowed(name, s.info))
+        assertFalse(Calibration(Field.DIS, 0x52).allowed("N123", s.info))
+        s.calibrate(Calibration(Field.DIS, 0x52))
+        readInfo(s)
+        assertEquals(0x51, saved?.get(Field.DIS))
+        assertArrayEquals("5AA5023E0102925200".hex(), peer.open(sent.last()))
+        s.sent()
+        tick(2200)
+        reply(s, 0x51)
+        tick(1000)
+        reply(s, 0x52)
+        assertFalse(s.ready)
+        tick(3000)
+        readInfo(s, 0x52)
+        assertTrue(s.ready)
+        assertTrue(status.contains("已回读核对"))
+    }
+
+    @Test fun changedConfigurationOrFailedBackupCancelsBeforeSending() {
+        backup = { _, done -> done(false) }
+        val s = authenticate()
+        s.received(reading)
+        readInfo(s)
+        s.calibrate(Calibration(Field.DIS, 0x52))
+        readInfo(s, 0x53)
+        assertTrue(status.contains("重新确认"))
+        s.calibrate(Calibration(Field.PROFILE, 0x52))
+        readInfo(s, 0x53)
+        assertTrue(status.contains("备份失败"))
+        assertTrue(s.ready)
+    }
+
+    @Test fun profileWriteVerifiesSpecial48VoltCapacity() {
+        backup = { _, done -> done(true) }
+        val s = authenticate()
+        s.received(reading)
+        readInfo(s)
+        s.calibrate(Calibration(Field.PROFILE, 0x52))
+        readInfo(s)
+        assertArrayEquals("5AA5013E10020052".hex(), peer.open(sent.last()))
+        s.sent()
+        tick(2400)
+        reply(s, 0x52)
+        tick(3000)
+        readInfo(s, profile = 0x52, capacity = 24500)
+        assertTrue(s.ready)
+        assertTrue(status.contains("档位和容量已核对"))
+    }
+
+    @Test fun missingFirmwareBlocksDashboardButNotControllerAndScanRequiresConsensus() {
+        backup = { _, _ -> fail() }
+        val s = authenticate()
+        s.received(reading)
+        listOf(0, 75, 0, 0x259, 720, 10000, 75, 7200, 0x429, 0x155).forEach { reply(s, it) }
+        tick(3000)
+        reply(s, 0x51)
+        listOf(10000, 20000, 30000, 22000, 22000, 0).forEach { reply(s, it) }
+        repeat(9) { tick(650) }
+        assertEquals(22000, s.info.compatibleCapacity)
+        assertNull(s.info.scanned[Field.C0E])
+        assertFalse(Calibration(Field.DIS, 0x52).allowed(name, s.info))
+        s.applyCurrent(51)
+        assertArrayEquals("5AA5023E0102A63300".hex(), peer.open(sent.last()))
     }
 }
