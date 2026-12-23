@@ -9,18 +9,17 @@ internal fun String.hex() = chunked(2).map { it.toInt(16).toByte() }.toByteArray
 internal fun Byte.u() = toInt() and 255
 
 internal object CurrentRegister {
+    const val MODULE = Address.DASH
+    const val INDEX = 0xA6
+    private const val WIDTH = 2
     val range = 40..85
-    val read get() = "5AA5013E0101A602".hex()
+    val read get() = Frame.read(MODULE, INDEX, WIDTH)
     fun write(amps: Int): ByteArray {
         require(amps in range)
-        return "5AA5023E0102A6".hex() + byteArrayOf(amps.toByte(), 0)
+        return Frame.write(MODULE, INDEX, WIDTH, amps)
     }
 
-    fun parse(frame: ByteArray): Int? {
-        if (frame.size !in 8..9 || frame[2].u() != frame.size - 7 ||
-            !frame.copyOfRange(3, 7).contentEquals("013E04A6".hex())) return null
-        return frame[7].u() + (if (frame.size == 9) frame[8].u() shl 8 else 0)
-    }
+    fun parse(frame: ByteArray) = Frame.value(frame, MODULE, INDEX, WIDTH, allowShort = true)
 }
 
 /** One Enc2 session per GATT connection. The peer shares the packet counter. */
@@ -44,17 +43,22 @@ internal class Protocol(name: String) {
     }
 
     fun hello(): ByteArray {
-        val body = "3E045B00".hex()
+        val frame = Frame.handshake(Command.PRE_COMM)
+        val body = frame.copyOfRange(Frame.PREFIX, frame.size)
         val sum = body.sumOf { it.u() }.inv()
-        return "5AA500".hex() + initial(body) + byteArrayOf(0, 0, sum.toByte(), (sum shr 8).toByte(), 0, 0)
+        return frame.copyOf(Frame.PREFIX) + initial(body) +
+            byteArrayOf(0, 0, sum.toByte(), (sum shr 8).toByte(), 0, 0)
     }
 
     fun identify(packet: ByteArray): ByteArray {
-        require(packet.size >= 43)
-        val body = initial(packet.copyOfRange(3, packet.size - 6))
-        require(body.copyOf(3).contentEquals("043E5B".hex()))
-        challenge = body.copyOfRange(4, 20)
-        return body.copyOfRange(20, 34)
+        val serialStart = Frame.HEADER + challenge.size
+        val serialEnd = serialStart + 14
+        require(packet.size >= serialEnd + Frame.TRAILER)
+        val frame = packet.copyOf(Frame.PREFIX) +
+            initial(packet.copyOfRange(Frame.PREFIX, packet.size - Frame.TRAILER))
+        require(Frame.isReply(frame, Address.BLE, Command.PRE_COMM))
+        challenge = frame.copyOfRange(Frame.HEADER, serialStart)
+        return frame.copyOfRange(serialStart, serialEnd)
     }
 
     fun session(password: ByteArray) = key(password, challenge)
@@ -65,8 +69,8 @@ internal class Protocol(name: String) {
 
     private fun transform(frame: ByteArray, counter: Int): ByteArray {
         val result = frame.copyOf()
-        for (start in 3 until frame.size step 16) {
-            val mask = aes.doFinal(block(1, counter, 1 + (start - 3) / 16))
+        for (start in Frame.PREFIX until frame.size step 16) {
+            val mask = aes.doFinal(block(1, counter, 1 + (start - Frame.PREFIX) / 16))
             for (i in 0 until minOf(16, frame.size - start))
                 result[start + i] = frame[start + i] xor mask[i]
         }
@@ -74,15 +78,15 @@ internal class Protocol(name: String) {
     }
 
     private fun tag(frame: ByteArray, counter: Int): ByteArray {
-        var state = aes.doFinal(block(89, counter, frame.size - 3))
+        var state = aes.doFinal(block(89, counter, frame.size - Frame.PREFIX))
         fun absorb(start: Int, count: Int) {
             for (i in 0 until count) state[i] = state[i] xor frame[start + i]
             state = aes.doFinal(state)
         }
-        absorb(0, 3)
-        for (start in 3 until frame.size step 16) absorb(start, minOf(16, frame.size - start))
+        absorb(0, Frame.PREFIX)
+        for (start in Frame.PREFIX until frame.size step 16) absorb(start, minOf(16, frame.size - start))
         val mask = aes.doFinal(block(1, counter, 0))
-        return ByteArray(4) { state[it] xor mask[it] }
+        return ByteArray(Frame.TAG) { state[it] xor mask[it] }
     }
 
     fun seal(frame: ByteArray): ByteArray {
@@ -93,12 +97,12 @@ internal class Protocol(name: String) {
     }
 
     fun open(packet: ByteArray): ByteArray? {
-        val end = packet.size - 6
-        if (end < 7 || packet[2].u() != end - 7) return null
-        val counter = packet[end + 4].u() * 256 + packet.last().u()
+        val end = packet.size - Frame.TRAILER
+        if (!Frame.validLength(packet, end)) return null
+        val counter = packet[end + Frame.TAG].u() * 256 + packet.last().u()
         if (counter <= lastReceived) return null
         val plain = transform(packet.copyOf(end), counter)
-        if (!MessageDigest.isEqual(tag(plain, counter), packet.copyOfRange(end, end + 4))) return null
+        if (!MessageDigest.isEqual(tag(plain, counter), packet.copyOfRange(end, end + Frame.TAG))) return null
         lastReceived = counter
         next = maxOf(next, counter + 1)
         return plain

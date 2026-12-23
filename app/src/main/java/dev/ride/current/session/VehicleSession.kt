@@ -123,9 +123,8 @@ internal class VehicleSession(
 
     override fun received(chunk: ByteArray) = guarded {
         buffer += chunk
-        while (!closed && buffer.size >= 3) {
-            check(buffer[0].u() == 90 && buffer[1].u() == 165) { "无效的车辆数据帧" }
-            val size = 13 + buffer[2].u()
+        while (!closed && buffer.size >= Frame.PREFIX) {
+            val size = Frame.packetSize(buffer)
             if (buffer.size < size) break
             val packet = buffer.copyOf(size)
             buffer = buffer.copyOfRange(size, buffer.size)
@@ -133,7 +132,7 @@ internal class VehicleSession(
         }
     }
 
-    private fun authFrame() = "5AA50E3E045D00".hex() + serial
+    private fun authFrame() = Frame.handshake(Command.AUTH, serial)
 
     private fun authenticate() {
         protocol.session(secret)
@@ -145,7 +144,7 @@ internal class VehicleSession(
         if (index == 3) {
             protocol.session(protocol.identity)
             waitFor(Step.CONFIRM, "请在 60 秒内按下车辆配对键", 60000)
-            send(protocol.seal("5AA5203E045C00".hex() + secret))
+            send(protocol.seal(Frame.handshake(Command.SET_PASSWORD, secret)))
         } else {
             send(protocol.seal(authFrame()))
             timer.schedule(510) { guarded { prepare(index + 1) } }
@@ -170,18 +169,17 @@ internal class VehicleSession(
             plain = protocol.open(packet)
             if (plain == null) protocol.session(protocol.identity)
         }
-        if (plain == null || plain[4].u() != 62) return
-        val command = plain[5].u()
+        if (plain == null) return
         when (step) {
-            Step.CONFIRM -> if (plain[3].u() == 4 && command == 92 && plain.size == 7) {
-                when (plain[6].u()) {
-                    0 -> return
-                    1 -> authenticate()
+            Step.CONFIRM -> if (Frame.isReply(plain, Address.BLE, Command.SET_PASSWORD) && plain.size == Frame.HEADER) {
+                when (Frame.status(plain)) {
+                    Frame.PENDING -> return
+                    Frame.SUCCESS -> authenticate()
                     else -> close("车辆拒绝配对")
                 }
             }
-            Step.AUTH -> if (plain[3].u() == 4 && command == 93) {
-                check(plain[6].u() == 1) { "认证失败，请检查密钥" }
+            Step.AUTH -> if (Frame.isReply(plain, Address.BLE, Command.AUTH)) {
+                check(Frame.status(plain) == Frame.SUCCESS) { "认证失败，请检查密钥" }
                 secret.fill(0)
                 requestReading()
             }

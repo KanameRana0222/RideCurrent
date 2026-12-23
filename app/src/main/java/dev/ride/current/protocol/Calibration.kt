@@ -2,21 +2,18 @@ package dev.ride.current.protocol
 
 import kotlin.math.abs
 
-internal enum class Field(val label: String, val index: Int, val module: Int = 1, val width: Int = 2) {
-    PROFILE("计量档位", 0, 16, 1), SOC("计量电量", 2, 16, 1), CORE("容量", 28, 16),
+internal enum class Field(val label: String, val index: Int, val module: Int = Address.DASH, val width: Int = 2) {
+    PROFILE("计量档位", 0x00, Address.METER, 1), SOC("计量电量", 0x02, Address.METER, 1),
+    CORE("容量", 0x1C, Address.METER),
     DASH("仪表版本", 0x1A), ENERGY("剩余能量", 0x1E), REMAIN("剩余容量", 0x44),
     BATTERY("仪表电量", 0xB5), VOLTS("铅酸电压", 0xB1), METER("计量版本", 0x3D),
-    COLOR("彩屏版本", 0xD1), CENTER("中控版本", 2, 9), DIS("仪表电压", 0x92),
-    C0E("容量候选", 14, 16), C0F("容量候选", 15, 16),
-    C1A("容量候选", 26, 16), C1E("容量候选", 30, 16);
+    COLOR("彩屏版本", 0xD1), CENTER("中控版本", 0x02, Address.CENTER), DIS("仪表电压", 0x92),
+    C0E("容量候选", 0x0E, Address.METER), C0F("容量候选", 0x0F, Address.METER),
+    C1A("容量候选", 0x1A, Address.METER), C1E("容量候选", 0x1E, Address.METER);
 
-    fun request() = "5AA5013E".hex() + byteArrayOf(module.toByte(), 1, index.toByte(), width.toByte())
+    fun request() = Frame.read(module, index, width)
 
-    fun parse(p: ByteArray): Int? {
-        if (p.size < 7 + width || p[3].u() != module || p[4].u() != 62 ||
-            p[5].u() != 4 || p[6].u() != index) return null
-        return p[7].u() + if (width == 2) p[8].u() shl 8 else 0
-    }
+    fun parse(frame: ByteArray) = Frame.value(frame, module, index, width)
 
     fun voltage(raw: Int?): Int? {
         if (raw == null || raw !in 0..255 || this !in listOf(DIS, PROFILE)) return null
@@ -91,8 +88,7 @@ internal data class Calibration(val field: Field, val target: Int) {
     }
 
     fun packet() = when (field) {
-        Field.DIS -> "5AA5023E010292".hex() + byteArrayOf(target.toByte(), 0)
-        Field.PROFILE -> "5AA5013E100200".hex() + target.toByte()
+        Field.DIS, Field.PROFILE -> Frame.write(field.module, field.index, field.width, target)
         else -> error("只读字段")
     }
 }

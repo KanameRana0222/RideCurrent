@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 
 import dev.ride.current.protocol.Protocol
 import dev.ride.current.protocol.Calibration
+import dev.ride.current.protocol.CurrentRegister
 import dev.ride.current.protocol.Field
 import dev.ride.current.protocol.VehicleInfo
 import dev.ride.current.protocol.hex
@@ -48,6 +49,18 @@ class VehicleSessionTest {
         session.received("5aa500401c10488b2f4c750003".hex())
         assertArrayEquals("5aa5015023574fa65b442f640004".hex(), sent.last())
         return session
+    }
+
+    @Test fun registerFramesMatchWireFormat() {
+        assertArrayEquals("5AA5013E09010202".hex(), Field.CENTER.request())
+        assertArrayEquals("5AA5013E10011C02".hex(), Field.CORE.request())
+        assertArrayEquals("5AA5013E10020052".hex(), Calibration(Field.PROFILE, 0x52).packet())
+        assertArrayEquals("5AA5023E0102925100".hex(), Calibration(Field.DIS, 0x51).packet())
+        assertEquals(50, CurrentRegister.parse("5AA501013E04A632".hex()))
+        assertNull(CurrentRegister.parse("5AA503013E04A6320000".hex()))
+        assertNull(Field.CORE.parse("5AA502013E041C204E".hex()))
+        assertNull(Field.CORE.parse("5AA501103E041C20".hex()))
+        assertEquals(20000, Field.CORE.parse("5AA503103E041C204EFF".hex()))
     }
 
     @Test fun writeRequiresMatchingReadback() {
