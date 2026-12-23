@@ -1,5 +1,7 @@
 package dev.ride.current
 
+import com.google.gson.JsonParser
+
 import dev.ride.current.protocol.Protocol
 import dev.ride.current.protocol.Calibration
 import dev.ride.current.protocol.Field
@@ -120,6 +122,68 @@ class VehicleSessionTest {
     private fun readInfo(s: VehicleSession, dis: Int = 0x51, profile: Int = 0, capacity: Int = 20000) {
         listOf(profile, 80, capacity, 0x259, 720, 10000, 80, 7200, 0x429, 0x155, 0x5CA, dis)
             .forEach { reply(s, it) }
+    }
+
+    @Test fun diagnosticOnlyReadsAndKeepsNormalSnapshot() {
+        backup = { _, _ -> fail("Unexpected backup") }
+        val s = authenticate()
+        s.received(reading)
+        readInfo(s)
+        val snapshot = s.info
+        s.startDiagnostic()
+        tick(650)
+        for (module in listOf(1, 16)) for (index in 0..255) {
+            val request = checkNotNull(peer.open(sent.last()))
+            val width = if (module == 16 && index in listOf(0, 2)) 1 else 2
+            assertArrayEquals(byteArrayOf(90, -91, 1, 62, module.toByte(), 1, index.toByte(), width.toByte()), request)
+            if (module == 1 && index == 0) {
+                s.received(peer.seal("5aa502093e04020000".hex()))
+                s.applyCurrent(55)
+                s.refresh()
+                assertTrue(s.diagnosing)
+            }
+            val response = byteArrayOf(90, -91, width.toByte(), module.toByte(), 62, 4, index.toByte(), 5)
+            s.received(peer.seal(if (width == 1) response else response + 1.toByte()))
+        }
+        assertTrue(s.ready)
+        assertSame(snapshot, s.info)
+        assertEquals(50, s.reading)
+        val snapshotReport = checkNotNull(s.diagnosticReport)
+        val report = snapshotReport.text("test")
+        assertFalse(report.contains(name))
+        assertTrue(report.contains("仪表版本  0x0259"))
+        val json = snapshotReport.json("test")
+        assertFalse(json.contains(name))
+        val parsed = JsonParser.parseString(json).asJsonObject
+        assertTrue(parsed["complete"].asBoolean)
+        assertEquals("ABCD", parsed["snPrefix"].asString)
+        assertEquals("test", parsed["appVersion"].asString)
+        val rows = parsed["registers"].asJsonArray
+        assertEquals(513, rows.size())
+        assertTrue(rows[0].asJsonObject["raw"].isJsonNull)
+        assertEquals("timeout", rows[0].asJsonObject["status"].asString)
+        assertEquals("0x0105", rows[1].asJsonObject["raw"].asString)
+        assertTrue(report.contains("513/513 · 已读取 512 · 超时 1"))
+        assertTrue(report.contains("01/A6  0x0105"))
+        assertTrue(report.contains("10/02  0x05"))
+        assertTrue(tasks.isEmpty())
+    }
+
+    @Test fun stopDiagnosticKeepsPartialResultAndIgnoresLateReply() {
+        val s = authenticate()
+        s.received(reading)
+        s.startDiagnostic()
+        reply(s, 123)
+        s.stopDiagnostic()
+        val report = checkNotNull(s.diagnosticReport)
+        assertTrue(report.text("test").contains("1/513"))
+        val partial = JsonParser.parseString(report.json("test")).asJsonObject
+        assertFalse(partial["complete"].asBoolean)
+        assertEquals(1, partial["registers"].asJsonArray.size())
+        reply(s, 12)
+        assertEquals(report, s.diagnosticReport)
+        assertTrue(s.ready)
+        assertTrue(tasks.isEmpty())
     }
 
     @Test fun dashboardRequiresFreshSnapshotAndTwoReadbacksEvenWithoutAck() {

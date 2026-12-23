@@ -5,13 +5,16 @@ plugins {
 android {
     namespace 'dev.ride.current'
     compileSdk 35
-    buildFeatures { viewBinding true }
+    buildFeatures { viewBinding true; buildConfig true }
     defaultConfig {
         applicationId 'dev.ride.current'
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName '1.0.0-beta.2'
+        versionCode 3
+        versionName '1.0.0-beta.3'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.local' }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,6 +23,7 @@ android {
     kotlinOptions { jvmTarget = '17' }
 }
 dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.3'
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.8.7'

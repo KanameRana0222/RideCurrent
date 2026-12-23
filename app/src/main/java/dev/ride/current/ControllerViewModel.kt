@@ -106,6 +106,13 @@ internal class ControllerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refresh() = session?.refresh()
+    val diagnosing get() = session?.diagnosing == true
+    val diagnosticReport get() = session?.diagnosticReport
+    var pendingExport: String? = null
+    fun startDiagnostic(state: ControllerState) {
+        if (state === current && state.ready) session?.startDiagnostic()
+    }
+    fun stopDiagnostic() = session?.stopDiagnostic()
     fun calibrate(state: ControllerState, change: Calibration) {
         if (state === current && state.ready) session?.calibrate(change)
     }

@@ -52,6 +52,7 @@ internal class CalibrationDialogs(private val activity: MainActivity, private va
         val s = model.current
         val text = buildString {
             appendLine("模块 / 寄存器　原始值")
+            appendLine("电流上限  01/A6　${s.reading.hexValue()}")
             Field.basic.forEach { f ->
                 appendLine("${f.label}  %02X/%02X　${s.info[f].hexValue()}".format(f.module, f.index))
             }
@@ -62,7 +63,24 @@ internal class CalibrationDialogs(private val activity: MainActivity, private va
             appendLine("\n${s.detail(DIS)}")
             append(s.detail(PROFILE))
         }
-        MaterialAlertDialogBuilder(activity).setTitle("只读诊断").setMessage(text).setPositiveButton("关闭", null).show()
+        val dialog = MaterialAlertDialogBuilder(activity).setTitle("只读诊断").setMessage(text)
+            .setPositiveButton("关闭", null)
+            .setNeutralButton("扩展读取") { _, _ ->
+                dialog("扩展只读诊断")
+                    .setMessage("将逐项读取仪表和计量模块各 256 个地址及中控版本，可能需要约 6 分钟。请停稳车辆并保持应用在前台。可随时停止，断开连接后结果清除。继续会覆盖上次结果。")
+                    .setPositiveButton("开始读取") { _, _ -> model.startDiagnostic(s) }.show()
+            }
+        model.diagnosticReport?.let { report ->
+            dialog.setNegativeButton("查看结果") { _, _ ->
+                MaterialAlertDialogBuilder(activity).setTitle("扩展读取结果")
+                    .setMessage("仅保留 SN 前四位。未知寄存器可能含车辆标识，请勿直接公开。\n${report.text(BuildConfig.VERSION_NAME)}")
+                    .setNeutralButton("导出") { _, _ -> activity.reports.choose(report, share = false) }
+                    .setNegativeButton("分享") { _, _ -> activity.reports.choose(report, share = true) }
+                    .setPositiveButton("关闭", null).show()
+                    .findViewById<android.widget.TextView>(android.R.id.message)?.setTextIsSelectable(true)
+            }
+        }
+        dialog.show()
     }
 
     fun choose(f: Field) {

@@ -28,6 +28,7 @@ import dev.ride.current.databinding.MainBinding
 class MainActivity : AppCompatActivity() {
     private lateinit var ui: MainBinding
     private val model by lazy { ViewModelProvider(this)[ControllerViewModel::class.java] }
+    internal val reports = ReportExporter(this) { model }
     private var picker: AlertDialog? = null
     private val permission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (it.isNotEmpty() && it.values.all { granted -> granted }) scan() else model.show("需要蓝牙扫描权限，请在设置中允许")
@@ -59,7 +60,9 @@ class MainActivity : AppCompatActivity() {
         })
         ui.tabs.getTabAt(savedInstanceState?.getInt("page") ?: 0)?.select()
         val dialogs = CalibrationDialogs(this, model)
-        ui.diagnosis.setOnClickListener { dialogs.diagnose() }
+        ui.diagnosis.setOnClickListener {
+            if (model.diagnosing) model.stopDiagnostic() else dialogs.diagnose()
+        }
         ui.voltage.setOnClickListener { dialogs.choose(Field.DIS) }
         ui.profile.setOnClickListener { dialogs.choose(Field.PROFILE) }
         ui.restore.setOnClickListener { dialogs.restore() }
@@ -95,7 +98,8 @@ class MainActivity : AppCompatActivity() {
         hint.isVisible = state.name == null
         key.isVisible = state.name == null
         summary.text = state.summary()
-        diagnosis.isEnabled = state.ready
+        diagnosis.isEnabled = state.ready || model.diagnosing
+        diagnosis.text = if (model.diagnosing) "停止扩展读取" else getString(R.string.diagnose)
         disInfo.text = state.detail(Field.DIS)
         profileInfo.text = state.detail(Field.PROFILE)
         voltage.isEnabled = state.canEdit(Field.DIS)

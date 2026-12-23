@@ -30,7 +30,7 @@ internal class VehicleSession(
     private val backup: ((VehicleInfo, (Boolean) -> Unit) -> Unit)? = null
 ) : Transport.Listener {
     private enum class Step { CONNECT, HELLO, PREPARE, CONFIRM, AUTH, READY, READ, WRITE,
-        INFO, BACKUP, CALIBRATE, VERIFY, DELAY }
+        INFO, BACKUP, CALIBRATE, VERIFY, DELAY, DIAGNOSTIC }
     private val protocol = Protocol(name)
     private val manual = key != null
     private val secret = key?.clone() ?: ByteArray(32).also { SecureRandom().nextBytes(it) }
@@ -51,6 +51,10 @@ internal class VehicleSession(
     private val values = mutableMapOf<Field, Int>()
     private val samples = mutableMapOf<Field, MutableList<Int>>()
     private var scanning = false
+    private var diagnostic: DiagnosticScan? = null
+    val diagnosing get() = step == Step.DIAGNOSTIC && !closed
+    var diagnosticReport: DiagnosticReport? = null
+        private set
 
     private fun timeout() {
         when (step) {
@@ -196,6 +200,7 @@ internal class VehicleSession(
                 })
             }
             Step.INFO -> queue.first().parse(plain)?.let { accept(it) }
+            Step.DIAGNOSTIC -> diagnosticReply(plain)
             Step.VERIFY -> pending?.field?.parse(plain)?.let { checked(it) }
             else -> Unit
         }
@@ -207,6 +212,40 @@ internal class VehicleSession(
     }
 
     fun refresh() = guarded { if (ready) requestReading() }
+
+    fun startDiagnostic() = guarded {
+        if (!ready) return@guarded
+        diagnostic = DiagnosticScan()
+        diagnosticReport = null
+        step = Step.DIAGNOSTIC
+        nextDiagnostic()
+    }
+
+    private fun nextDiagnostic() {
+        val scan = checkNotNull(diagnostic)
+        update("扩展读取 · ${scan.progress}")
+        timer.schedule(650) { guarded { diagnosticReply(null) } }
+        send(protocol.seal(scan.request()))
+    }
+
+    private fun diagnosticReply(frame: ByteArray?) {
+        val scan = checkNotNull(diagnostic)
+        if (!scan.accept(frame)) return
+        timer.clear()
+        if (scan.complete) finishDiagnostic("扩展读取完成")
+        else nextDiagnostic()
+    }
+
+    fun stopDiagnostic() {
+        if (diagnosing) finishDiagnostic("扩展读取已停止")
+    }
+
+    private fun finishDiagnostic(message: String) {
+        val scan = checkNotNull(diagnostic)
+        diagnosticReport = scan.snapshot(name, info)
+        diagnostic = null
+        finish("$message · ${scan.progress}")
+    }
 
     fun calibrate(change: Calibration) = guarded {
         if (!ready || backup == null || !change.allowed(name, info)) return@guarded
