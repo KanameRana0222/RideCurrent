@@ -20,6 +20,17 @@ Windows 请使用 `gradlew.bat`。APK 输出到 `app/build/outputs/apk/debug/app
 ./gradlew installDebug
 ```
 
+## GitHub Actions
+
+推送任意标签，或在 [Build APK](https://github.com/KanameRana0222/RideCurrent/actions/workflows/apk.yml) 选择 **Run workflow**，即可运行单元测试、Lint 和构建。版本来自 `app/build.gradle` 的 `versionName` 与 `versionCode`，打标签前请先更新并提交。工作流不使用正式签名密钥，也不会创建 Release。
+
+登录 GitHub 后，在成功运行的 **Artifacts** 选择：
+
+- `RideCurrent-debug`：可直接安装，包名 `dev.ride.current.ci`，与本地调试版 `.local` 和历史发布包独立。不同运行的临时调试签名可能不同。若更新提示签名冲突，请先保存需要的诊断报告，卸载旧 CI 版会删除该版本的本机备份。
+- `RideCurrent-unsigned`：未签名 APK，供开发者自行签名测试，无法直接安装。项目不提供正式签名。
+
+解压后在文件所在目录执行 `shasum -a 256 -c RideCurrent-debug.apk.sha256` 校验；未签名包将文件名中的 `debug` 换成 `unsigned`。
+
 ## 代码导航
 
 源码根目录：[`app/src/main/java/dev/ride/current`](app/src/main/java/dev/ride/current)。

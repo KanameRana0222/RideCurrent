@@ -16,6 +16,8 @@
 
 [下载 APK（Beta 2）](https://github.com/KanameRana0222/RideCurrent/releases/download/v1.0.0-beta.2/RideCurrent-v1.0.0-beta.2.apk) · [使用步骤](#使用步骤) · [常见问题](#常见问题) · [开发者指南](README.dev.md)
 
+测试版可从 [Build APK](https://github.com/KanameRana0222/RideCurrent/actions/workflows/apk.yml) 成功运行的 **Artifacts** 下载 `RideCurrent-debug`，解压后安装。签名和更新注意事项见[构建说明](README.dev.md#github-actions)。
+
 ## 使用前
 
 - **手机**：Android 8.0 及以上，支持 BLE。

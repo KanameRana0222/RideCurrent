@@ -1,0 +1,50 @@
+name: Build APK
+
+on:
+  push:
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - name: Run tests and lint
+        run: ./gradlew -PciDebug testDebugUnitTest lintDebug
+      - name: Build debug and unsigned release APKs
+        run: ./gradlew -PciDebug assembleDebug assembleRelease
+      - name: Verify debug signature and checksums
+        run: |
+          mkdir -p build/artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk build/artifacts/RideCurrent-debug.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk build/artifacts/RideCurrent-unsigned.apk
+          cd build/artifacts
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify RideCurrent-debug.apk
+          for apk in *.apk; do
+            sha256sum "$apk" > "$apk.sha256"
+            sha256sum -c "$apk.sha256"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: RideCurrent-debug
+          if-no-files-found: error
+          path: build/artifacts/RideCurrent-debug.apk*
+      - uses: actions/upload-artifact@v6
+        with:
+          name: RideCurrent-unsigned
+          if-no-files-found: error
+          path: build/artifacts/RideCurrent-unsigned.apk*

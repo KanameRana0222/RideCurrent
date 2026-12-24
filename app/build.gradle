@@ -14,7 +14,7 @@ android {
         versionName '1.0.0-beta.3'
     }
     buildTypes {
-        debug { applicationIdSuffix '.local' }
+        debug { applicationIdSuffix project.hasProperty('ciDebug') ? '.ci' : '.local' }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
