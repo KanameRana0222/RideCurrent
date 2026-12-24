@@ -22,7 +22,9 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
       - name: Run tests and lint
         run: ./gradlew -PciDebug testDebugUnitTest lintDebug
       - name: Build debug and unsigned release APKs
